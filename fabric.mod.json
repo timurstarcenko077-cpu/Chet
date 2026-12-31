@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "wrench",
+  "version": "${version}",
+  "name": "Wrench",
+  "description": "ClickGUI client: KillAura with rotation modes, ESP, TargetHUD, per-server profiles.",
+  "authors": [],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.wrench.WrenchClient"]
+  },
+  "mixins": [
+    { "config": "wrench.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
