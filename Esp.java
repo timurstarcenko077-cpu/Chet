@@ -37,6 +37,8 @@ public final class Esp extends Module {
     private final BoolSetting healthBar = add(new BoolSetting("Health bar", true));
     private final BoolSetting nameTag = add(new BoolSetting("Name tag", true));
     private final BoolSetting distance = add(new BoolSetting("Distance", true));
+    private final NumberSetting tagScale = add(new NumberSetting("Tag scale", 0.85, 0.5, 1.5, 0.05));
+    private final BoolSetting armor = add(new BoolSetting("Armor", false));
     private final BoolSetting tracers = add(new BoolSetting("Tracers", false));
     private final ModeSetting tracerFrom = add(new ModeSetting("Tracer from", "Bottom", "Bottom", "Crosshair"));
     private final ModeSetting colors = add(new ModeSetting("Color", "By type", "By type", "Accent", "Health", "Rainbow"));
@@ -45,10 +47,11 @@ public final class Esp extends Module {
     public Esp() {
         super("ESP", Category.VISUAL, GLFW.GLFW_KEY_V);
         instance = this;
-        for (var s : new dev.wrench.core.setting.Setting<?>[]{fill, healthBar, nameTag, distance, tracers}) {
+        for (var s : new dev.wrench.core.setting.Setting<?>[]{fill, healthBar, nameTag, distance, armor, tracers}) {
             s.visibleWhen(() -> !style.is("Glow"));
         }
         tracerFrom.visibleWhen(() -> !style.is("Glow") && tracers.on());
+        tagScale.visibleWhen(() -> !style.is("Glow") && nameTag.on());
     }
 
     @Override public String suffix() { return style.get(); }
@@ -105,43 +108,58 @@ public final class Esp extends Module {
             float[] b = Overlay.bounds(v, box);
             if (b == null || b[2] - b[0] > sw * 2f || b[3] - b[1] > sh * 2f) continue;
             if (++drawn > 80) break;
+            Overlay.espDrawn = drawn;
 
             int color = colorFor(le);
             int x1 = Math.round(b[0]), y1 = Math.round(b[1]), x2 = Math.round(b[2]), y2 = Math.round(b[3]);
+            int thick = (y2 - y1) > 70 ? 2 : 1;
 
-            if (fill.on()) ctx.fill(x1, y1, x2, y2, Theme.withAlpha(color, 0.12f));
+            if (fill.on()) ctx.fillGradient(x1, y1, x2, y2, Theme.withAlpha(color, 0.22f), Theme.withAlpha(color, 0.03f));
             if (style.is("Box")) {
-                Overlay.outline(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xB0000000);
-                Overlay.outline(ctx, x1, y1, x2, y2, color);
+                Overlay.outline(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xC0000000, thick + 1);
+                Overlay.outline(ctx, x1, y1, x2, y2, color, thick);
             } else {
-                Overlay.corners(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xB0000000);
-                Overlay.corners(ctx, x1, y1, x2, y2, color);
+                Overlay.corners(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xC0000000, thick + 1);
+                Overlay.corners(ctx, x1, y1, x2, y2, color, thick);
             }
 
             if (healthBar.on()) {
                 float frac = healthFraction(le);
-                int bx = x1 - 5;
-                int h = Math.round((y2 - y1) * frac);
-                ctx.fill(bx - 1, y1 - 1, bx + 3, y2 + 1, 0xB0000000);
-                ctx.fill(bx, y2 - h, bx + 2, y2, Theme.lerp(0xFFFF4D4D, 0xFF4DFF88, frac));
+                int bx = x1 - 6;
+                int bh = y2 - y1;
+                int fh = Math.round(bh * frac);
+                int hp = Theme.lerp(0xFFFF4D4D, 0xFF4DFF88, frac);
+                Overlay.rounded(ctx, bx - 1, y1 - 1, 5, bh + 2, 2, 0xC0101018);
+                ctx.fillGradient(bx, y2 - fh, bx + 3, y2, hp, Theme.lerp(hp, 0xFF000000, 0.35f));
             }
 
+            double dist = eye.distanceTo(pos);
             if (nameTag.on()) {
+                boolean player = EntityKind.of(le) == EntityKind.PLAYER;
                 String label = le.getName().getString()
                         + String.format(Locale.ROOT, "  %.0f HP", le.getHealth())
-                        + (distance.on() ? String.format(Locale.ROOT, "  %.0fm", eye.distanceTo(pos)) : "");
-                int tw = tr.getWidth(label);
-                int tx = (x1 + x2) / 2 - tw / 2;
-                int ty = y1 - 14;
-                ctx.fill(tx - 3, ty - 2, tx + tw + 3, ty + 10, 0x99000000);
-                ctx.fill(tx - 3, ty + 9, tx + tw + 3, ty + 10, color);
-                ctx.drawText(tr, label, tx, ty, 0xFFFFFFFF, true);
+                        + (distance.on() ? String.format(Locale.ROOT, "  %.0fm", dist) : "");
+                int headW = player ? 11 : 0;
+                int pw = tr.getWidth(label) + 10 + headW;
+                float ts = tagScale.f();
+                var m = ctx.getMatrices();
+                m.pushMatrix();
+                m.translate((x1 + x2) / 2f, y1 - 3f);
+                m.scale(ts, ts);
+                int px = -pw / 2;
+                int py = -15;
+                Overlay.rounded(ctx, px - 1, py - 1, pw + 2, 15, 4, Theme.withAlpha(color, 0.55f));
+                Overlay.rounded(ctx, px, py, pw, 13, 3, 0xE0101018);
+                if (player) Overlay.head(ctx, mc, le, px + 3, py + 2, 9, 0xFFFFFFFF);
+                ctx.drawText(tr, label, px + 5 + headW, py + 3, 0xFFFFFFFF, true);
+                m.popMatrix();
             } else if (distance.on()) {
-                String d = String.format(Locale.ROOT, "%.0fm", eye.distanceTo(pos));
+                String d = String.format(Locale.ROOT, "%.0fm", dist);
                 ctx.drawText(tr, d, (x1 + x2) / 2 - tr.getWidth(d) / 2, y2 + 3, color, true);
             }
 
-            Overlay.espDrawn = drawn;
+            if (armor.on()) Overlay.items(ctx, le, (x1 + x2) / 2, y2 + 3, 0.5f);
+
             if (tracers.on()) {
                 float ox = sw / 2f;
                 float oy = tracerFrom.is("Bottom") ? sh : sh / 2f;

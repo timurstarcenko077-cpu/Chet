@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.wrench.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["EntityMixin", "ClientPlayerEntityMixin", "ClientPlayNetworkHandlerMixin"],
+  "client": ["EntityMixin", "ClientPlayerEntityMixin", "ClientPlayNetworkHandlerMixin", "MinecraftClientAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

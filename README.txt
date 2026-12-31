@@ -1,19 +1,28 @@
 Wrench: Fabric client mod for Minecraft Java 1.21.11
 
-BUILD (needs JDK 21 and Gradle 9, https://adoptium.net and https://gradle.org/install)
-  1. Open a terminal in this folder.
-  2. Run:  gradle build
-  3. The mod is build/libs/wrench-1.0.0.jar
-  (A ready-made build is also produced by GitHub Actions: Actions tab, artifact "wrench-jar".)
+BUILD (JDK 21 and Gradle 9: https://adoptium.net, https://gradle.org/install)
+  gradle build      ->  build/libs/wrench-1.0.0.jar
+  (GitHub Actions builds it too: Actions tab, artifact "wrench-jar".)
 
 INSTALL
-  Put wrench-1.0.0.jar and Fabric API for 1.21.11 (modrinth.com/mod/fabric-api) into .minecraft/mods
-  Launch the Fabric 1.21.11 profile. In a world press Right Shift for the menu.
+  Put wrench-1.0.0.jar and Fabric API for 1.21.11 (modrinth.com/mod/fabric-api) into .minecraft/mods.
+  Fabric 1.21.11 profile. In a world press Right Shift for the menu.
 
-KEYS (default)  R KillAura, V ESP, H TargetHUD, G Fly.  Middle click a module in the menu to rebind.
+KEYS (default)  R KillAura, V ESP, H TargetHUD, G Fly. Middle click a module in the menu to rebind.
 FRIENDS         chat: .friend add <name> / remove <name> / list / clear
-FILES           settings and profiles are saved in .minecraft/config/wrench/
+ALT MANAGER     button on the main menu under Options/Quit and in the server list (offline nicknames only)
+FILES           .minecraft/config/wrench/ (profiles per server, friends.txt, alts.txt)
 
-Layout: all Java files are in this folder (flat); build.gradle is set up for that.
-Versions in gradle.properties come from a web search and are not verified by a build here.
-If the build fails, send the error text to the author.
+All Java files are in this folder (flat); build.gradle is set up for that.
+Versions in gradle.properties come from a web search and were not verified by a build here.
+
+HUD EDITOR (chat)
+  .hud edit       -> show a preview and drag it with the left mouse button
+  .hud done       -> finish editing; X/Y offsets are stored in the active profile
+  .hud scale 1.0 -> set HUD scale (0.5..1.5)
+  .hud distance on/off; .hud items on/off
+  .hud anchor crosshair/left/bottom
+  .hud range 3.2 -> KillAura attack reach in blocks/metres
+  .hud aimrange 4.5 -> rotation acquisition reach
+  .hud help       -> command list
+Rotation modes: Off, Instant, Linear, Smooth, Humanized, Cubic, Ease, Snap.

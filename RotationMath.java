@@ -6,7 +6,7 @@ import java.util.random.RandomGenerator;
 public final class RotationMath {
     private RotationMath() {}
 
-    public enum Mode { INSTANT, SMOOTH, HUMANIZED }
+    public enum Mode { INSTANT, SMOOTH, HUMANIZED, EASE, CUBIC }
 
     public record Rot(float yaw, float pitch) {}
 
@@ -66,6 +66,8 @@ public final class RotationMath {
             case INSTANT -> dist;
             case SMOOTH -> Math.min(dist, speed);
             case HUMANIZED -> Math.min(dist, Math.min(speed, Math.max(dist * ease, Math.min(dist, MIN_STEP))));
+            case EASE -> Math.min(dist, Math.min(speed, Math.max(dist * ease, Math.min(dist, 0.3f))));
+            case CUBIC -> Math.min(dist, Math.min(speed, dist * (float)(1.0 - Math.pow(1.0 - Math.min(1.0, ease), 3.0))));
         };
         float k = move / dist;
         float yaw = cur.yaw() + dYaw * k;
@@ -77,6 +79,41 @@ public final class RotationMath {
             pitch += (rng.nextFloat() * 2f - 1f) * jitter * scale;
         }
         return new Rot(yaw, clampPitch(pitch));
+    }
+
+    /**
+     * Does a ray from (ox,oy,oz) looking along yaw/pitch hit the box? margin grows the box on every side.
+     * Same yaw/pitch convention as Minecraft: yaw 0 looks along +Z, pitch positive looks down.
+     */
+    public static boolean rayHitsBox(double ox, double oy, double oz, float yawDeg, float pitchDeg,
+                                     double minX, double minY, double minZ,
+                                     double maxX, double maxY, double maxZ, double margin) {
+        double yaw = Math.toRadians(yawDeg);
+        double pitch = Math.toRadians(pitchDeg);
+        double cp = Math.cos(pitch);
+        double[] o = {ox, oy, oz};
+        double[] d = {-Math.sin(yaw) * cp, -Math.sin(pitch), Math.cos(yaw) * cp};
+        double[] lo = {minX - margin, minY - margin, minZ - margin};
+        double[] hi = {maxX + margin, maxY + margin, maxZ + margin};
+        double tMin = 0.0;
+        double tMax = Double.MAX_VALUE;
+        for (int i = 0; i < 3; i++) {
+            if (Math.abs(d[i]) < 1e-9) {
+                if (o[i] < lo[i] || o[i] > hi[i]) return false;
+            } else {
+                double t1 = (lo[i] - o[i]) / d[i];
+                double t2 = (hi[i] - o[i]) / d[i];
+                if (t1 > t2) {
+                    double tmp = t1;
+                    t1 = t2;
+                    t2 = tmp;
+                }
+                tMin = Math.max(tMin, t1);
+                tMax = Math.min(tMax, t2);
+                if (tMin > tMax) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean finite(Rot r) { return Float.isFinite(r.yaw()) && Float.isFinite(r.pitch()); }

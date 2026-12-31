@@ -5,6 +5,7 @@ import dev.wrench.config.ProfileManager;
 import dev.wrench.module.client.ClickGuiModule;
 import dev.wrench.module.client.InterfaceModule;
 import dev.wrench.module.combat.KillAura;
+import dev.wrench.module.combat.AutoTotem;
 import dev.wrench.module.combat.TriggerBot;
 import dev.wrench.module.movement.Fly;
 import dev.wrench.module.movement.NoFall;
@@ -36,12 +37,14 @@ public final class ModuleManager {
 
     private static KillAura killAura;
     private static ClickGuiModule clickGui;
+    private static TargetHudModule targetHud;
 
     private ModuleManager() {}
 
     public static List<Module> all() { return Collections.unmodifiableList(MODULES); }
     public static KillAura killAura() { return killAura; }
     public static ClickGuiModule clickGui() { return clickGui; }
+    public static TargetHudModule targetHud() { return targetHud; }
 
     private static <M extends Module> M register(M m) {
         MODULES.add(m);
@@ -54,13 +57,14 @@ public final class ModuleManager {
         register(new InterfaceModule());
         clickGui = register(new ClickGuiModule());
         killAura = register(new KillAura());
+        register(new AutoTotem());
         register(new TriggerBot());
         register(new Esp());
         register(new TargetEsp(killAura));
         register(new ItemEsp());
         register(new ChestEsp());
         register(new OreEsp());
-        register(new TargetHudModule(killAura));
+        targetHud = register(new TargetHudModule(killAura));
         register(new Sprint());
         register(new Fly());
         register(new NoFall());
@@ -77,6 +81,7 @@ public final class ModuleManager {
                     sampleKeys(mc);
                     if (mc.player == null) return;
                     Overlay.partial = tickCounter.getTickProgress(false);
+                    Overlay.updateFov(mc);
                     for (Module m : MODULES) {
                         if (m.isEnabled()) guarded(m, () -> m.onHud(ctx, mc));
                     }
