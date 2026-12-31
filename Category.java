@@ -1,7 +1,7 @@
 package dev.wrench.core;
 
 public enum Category {
-    COMBAT("Combat"), VISUAL("Visual"), MOVEMENT("Movement"), CLIENT("Client");
+    COMBAT("Combat"), VISUAL("Render"), MOVEMENT("Movement"), CLIENT("Client");
 
     public final String label;
 

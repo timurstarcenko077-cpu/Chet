@@ -29,7 +29,7 @@ import java.util.Map;
  * Mouse buttons and keys are polled from GLFW so only the wheel needs a Screen override.
  */
 public final class ClickGui extends Screen {
-    private static final String[] TABS = {"Combat", "Visual", "Movement", "Client", "Profiles"};
+    private static final String[] TABS = {"Combat", "Render", "Movement", "Client", "Profiles"};
     private static final Category[] CATS = Category.values();
 
     private static final int GAP = 6;
